@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DaF B1 – Kapitel 19: Im Auto unterwegs</title>
+  <style>
+    :root {
+      --paper-bg: #ede9dd;
+      --brand-blue: #0087c1;
+      --brand-blue-dark: #006b99;
+      --surface: rgba(255, 253, 249, 0.96);
+      --text: #222222;
+      --muted: #57534e;
+      --border: #d8d1c1;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+      --ok-border: #86efac;
+      --err: #b91c1c;
+      --err-bg: #fef2f2;
+      --err-border: #fca5a5;
+      --shadow: 0 10px 28px -6px rgba(45, 38, 26, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--paper-bg);
+      background-image: linear-gradient(180deg, rgba(255,255,255,0.4) 0%, rgba(230,225,215,0.3) 100%);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 20px 80px 80px 80px;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Wasserzeichen (NUR in der Mitte, im Vordergrund) */
+    .watermark-mid {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 90%;
+      max-width: 1000px;
+      height: 600px;
+      background-image: url('abs-logo.jpeg');
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      opacity: 0.03;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Vertikale Schrift und Linien */
+    .margin-rail-left, .margin-rail-right {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      align-items: stretch;
+      z-index: 15;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .margin-rail-text {
+      writing-mode: vertical-rl;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #000000;
+      white-space: nowrap;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .margin-rail-line {
+      width: 3px;
+      background-color: var(--brand-blue);
+      border-radius: 999px;
+    }
+
+    /* Links: Erst Schrift, dann Linie */
+    .margin-rail-left { left: 25px; }
+    .margin-rail-left .margin-rail-text {
+      transform: rotate(180deg);
+      margin-right: 8px;
+    }
+
+    /* Rechts: Erst Linie, dann Schrift */
+    .margin-rail-right { right: 25px; }
+    .margin-rail-right .margin-rail-text {
+      margin-left: 8px;
+    }
+
+    .book-shell {
+      max-width: 800px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 10;
+    }
+
+    .paper-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 2.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    /* Header */
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .logo-area { display: flex; align-items: center; gap: 1rem; }
+    .logo-area img { height: 60px; width: auto; object-fit: contain; }
+    
+    .title-area h1 { font-size: 1.3rem; margin: 0; color: #1e293b; }
+    .title-area .badge { display: inline-block; font-size: 0.75rem; font-weight: bold; background: rgba(0,135,193,0.1); color: var(--brand-blue-dark); padding: 2px 10px; border-radius: 99px; margin-bottom: 6px; border: 1px solid rgba(0,135,193,0.25); }
+    
+    .header-right { display: flex; align-items: center; gap: 15px; }
+    
+    .qr-container { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .qr-container img { width: 55px; height: 55px; border: 1px solid var(--border); border-radius: 8px; padding: 3px; background: white; object-fit: contain; }
+
+    .score-area { text-align: right; background: #f9f8f4; padding: 10px 20px; border-radius: 12px; border: 1px solid var(--border); }
+    .score-area .label { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); font-weight: bold; }
+    .score-area .val { font-size: 1.3rem; font-weight: 800; color: #1e293b; }
+    .score-area .val span.ok { color: var(--ok); }
+    .reset-btn { margin-top: 6px; background: white; border: 1px solid var(--border); padding: 4px 12px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; width: 100%; font-weight: bold; color: var(--muted); transition: 0.2s; }
+    .reset-btn:hover { background: #f0f0f0; }
+
+    /* Rubriken Filter */
+    .categories { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.5rem; }
+    .cat-btn { padding: 8px 16px; border-radius: 99px; font-size: 0.85rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: #f4f1e8; color: #1e293b; transition: 0.2s; }
+    .cat-btn:hover { background: #e6e0d1; }
+    .cat-btn.active { background: var(--brand-blue); color: white; border-color: var(--brand-blue); }
+
+    /* Frage */
+    .question-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .q-num { font-size: 0.9rem; font-weight: bold; background: #1e293b; color: white; padding: 6px 12px; border-radius: 8px; }
+    .q-cat { font-size: 0.9rem; font-weight: bold; background: rgba(0,135,193,0.1); color: var(--brand-blue-dark); padding: 6px 12px; border-radius: 8px; }
+    
+    .q-text { font-size: 1.4rem; font-weight: 700; color: #1e293b; margin: 0 0 2rem 0; line-height: 1.4; }
+
+    /* Audio Box */
+    .audio-box { background: #f9f8f4; border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 2rem; }
+    .audio-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .audio-btn { padding: 8px 16px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: white; color: #1e293b; transition: 0.2s; }
+    .audio-btn:hover { background: #f4f1e8; }
+    .audio-btn.primary { background: var(--brand-blue); color: white; border-color: var(--brand-blue); }
+    .audio-btn.primary:hover { background: var(--brand-blue-dark); }
+    .transcript { margin-top: 12px; padding: 16px; background: white; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; white-space: pre-wrap; color: #333; display: none; }
+
+    /* Optionen */
+    .options { display: flex; flex-direction: column; gap: 12px; margin-bottom: 2rem; }
+    .opt-btn { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 12px; border: 1px solid var(--border); background: white; text-align: left; cursor: pointer; font-size: 1.05rem; color: #1e293b; transition: all 0.2s; }
+    .opt-btn:hover:not(:disabled) { border-color: var(--brand-blue); background: rgba(0,135,193,0.05); transform: translateX(4px); }
+    .opt-btn:disabled { cursor: default; }
+    .opt-letter { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: #f4f1e8; border: 1px solid var(--border); font-size: 1rem; font-weight: bold; flex-shrink: 0; }
+    
+    .opt-btn.correct { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok); font-weight: bold; }
+    .opt-btn.correct .opt-letter { background: var(--ok); color: white; border-color: var(--ok); }
+    .opt-btn.wrong { background: var(--err-bg); border-color: var(--err-border); color: var(--err); }
+    .opt-btn.wrong .opt-letter { background: var(--err); color: white; border-color: var(--err); }
+    .opt-btn.disabled { opacity: 0.5; background: #f4f1e8; }
+
+    /* Feedback */
+    .feedback { padding: 20px; border-radius: 12px; font-size: 1rem; margin-bottom: 2rem; }
+    .feedback.ok { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok); }
+    .feedback.err { background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err); }
+    .feedback .head { font-weight: bold; margin-bottom: 6px; font-size: 1.1rem; }
+    .feedback .desc { color: #333; }
+
+    /* Weiter Button */
+    .next-btn-container { display: flex; justify-content: flex-end; }
+    .btn-next { padding: 14px 40px; border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer; background: var(--brand-blue); color: white; border: none; transition: background 0.2s; display: none; }
+    .btn-next:hover { background: var(--brand-blue-dark); }
+
+    /* Footer (Adresse unten) */
+    .fixed-bottom-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(237, 233, 221, 0.95);
+      backdrop-filter: blur(4px);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      z-index: 25;
+    }
+
+    /* Ergebnisse */
+    .result-screen { text-align: center; padding: 4rem 1rem; display: none; }
+    .result-screen h2 { font-size: 2.5rem; color: var(--brand-blue-dark); margin-bottom: 1rem; }
+    .result-screen p { font-size: 1.3rem; margin-bottom: 2rem; }
+    .result-screen .btn-next { display: inline-block; }
+
+    @media (max-width: 900px) {
+      body { padding: 10px 35px 80px 35px; }
+      .margin-rail-left { left: 5px; }
+      .margin-rail-right { right: 5px; }
+      .margin-rail-text { font-size: 0.55rem; }
+      .paper-card { padding: 1.5rem; }
+      .q-text { font-size: 1.2rem; }
+      .opt-btn { padding: 12px; font-size: 0.95rem; }
+      .logo-area img { height: 40px; }
+      .header-right { width: 100%; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Wasserzeichen (Nur Mitte, Vordergrund) -->
+  <div class="watermark-mid"></div>
+
+  <!-- Linke Seite: Erst Schrift, dann Linie -->
+  <div class="margin-rail-left" aria-hidden="true">
+    <span class="margin-rail-text">© ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra</span>
+    <span class="margin-rail-line"></span>
+  </div>
+
+  <!-- Rechte Seite: Erst Linie, dann Schrift -->
+  <div class="margin-rail-right" aria-hidden="true">
+    <span class="margin-rail-line"></span>
+    <span class="margin-rail-text">© ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra</span>
+  </div>
+
+  <div class="book-shell">
+    <!-- Header -->
+    <header class="paper-card" id="main-header">
+      <div class="header-top">
+        <div class="logo-area">
+          <img src="abs-logo.jpeg" alt="ABS Logo">
+          <div class="title-area">
+            <div class="badge">DaF kompakt neu B1 • Kapitel 19</div>
+            <h1>Im Auto unterwegs</h1>
+          </div>
+        </div>
+        
+        <div class="header-right">
+          <!-- QR Code oben links vom Punkte Feld -->
+          <div class="qr-container">
+            <a href="https://instagram.com/abs.sprachzentrum" target="_blank">
+              <img src="qr-code.png" alt="QR Code Instagram">
+            </a>
+          </div>
+          
+          <div class="score-area">
+            <div class="label">Punkte / Max.</div>
+            <div class="val"><span id="score-val" class="ok">0</span> / <span id="max-score-val">65</span></div>
+            <button id="reset-btn" class="reset-btn">Neu starten</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Rubriken Filter -->
+      <div id="category-tabs" class="categories"></div>
+    </header>
+
+    <!-- Fragen Container -->
+    <main id="quiz-container" class="paper-card">
+      <div id="question-view">
+        <div class="question-header">
+          <span class="q-num" id="q-num">Frage 1 / 65</span>
+          <span class="q-cat" id="q-cat">Kategorie</span>
+        </div>
+        
+        <h2 class="q-text" id="q-text">Frage Text...</h2>
+        
+        <div id="audio-container"></div>
+        
+        <div class="options" id="options-container"></div>
+        
+        <div id="feedback-container"></div>
+        
+        <div class="next-btn-container">
+          <button id="next-btn" class="btn-next">Weiter</button>
+        </div>
+      </div>
+
+      <!-- Ergebnis Ansicht -->
+      <div id="result-view" class="result-screen">
+        <h2>Quiz beendet!</h2>
+        <p>Du hast <strong id="final-score">0</strong> von <span id="final-max">65</span> Punkten erreicht.</p>
+        <button class="btn-next" onclick="location.reload()">Nochmal versuchen</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Footer (Adresse unten) -->
+  <div class="fixed-bottom-bar">
+    © ABS-Sprachzentrum | Nr. 48 Angle Rue Maamora et Avenue Al Istiqlal, App. 3 | 14000 Kénitra
+  </div>
+
+  <script>
+    const CATEGORIES = ["Alle Rubriken", "Hörverstehen", "Leseverstehen", "Grammatik", "Wortschatz", "Lückentext"];
+
+    const QUESTIONS = [
+      // --- HÖRVERSTEHEN (15 Fragen) ---
+      { id: 1, category: "Hörverstehen", prompt: "Hören Sie das Gespräch. Worüber sprechen Fabian, Svenja und Herr Nolte?", audioText: "Fabian: Herr Nolte, Sie fahren jeden Tag von Bochum nach Dortmund? Herr Nolte: Ja, ich pendle. Aber heute war es schlimm. Ein Stau auf der A40.", transcript: "Fabian: Herr Nolte, Sie fahren jeden Tag von Bochum nach Dortmund? Herr Nolte: Ja, ich pendle. Aber heute war es schlimm. Ein Stau auf der A40.", options: ["Über das Wetter", "Über Verkehr und Pendeln", "Über die Uni", "Über Urlaub"], correctIndex: 1, explanation: "Sie sprechen über das Pendeln und einen Stau auf der A40." },
+      { id: 2, category: "Hörverstehen", prompt: "Warum war Herr Nolte heute zu spät?", audioText: "Herr Nolte: Ich stand eine Stunde im Stau. Ein Unfall auf der A40.", transcript: "Herr Nolte: Ich stand eine Stunde im Stau. Ein Unfall auf der A40.", options: ["Er hat verschlafen.", "Er stand im Stau wegen eines Unfalls.", "Sein Auto war kaputt.", "Er musste tanken."], correctIndex: 1, explanation: "Herr Nolte sagt: „Ein Unfall auf der A40.“" },
+      { id: 3, category: "Hörverstehen", prompt: "Was war die Ursache für den Unfall?", audioText: "Herr Nolte: Ein Radfahrer wurde an einer Kreuzung von einem Auto angefahren.", transcript: "Herr Nolte: Ein Radfahrer wurde an einer Kreuzung von einem Auto angefahren.", options: ["Ein Auffahrunfall", "Ein Radfahrer wurde angefahren", "Glätte", "Ein umgestürzter Baum"], correctIndex: 1, explanation: "Herr Nolte sagt: „Ein Radfahrer wurde an einer Kreuzung von einem Auto angefahren.“" },
+      { id: 4, category: "Hörverstehen", prompt: "Wurde der Radfahrer verletzt?", audioText: "Herr Nolte: Der Radfahrer ist zum Glück nicht verletzt worden. Nur das Fahrrad ist kaputt.", transcript: "Herr Nolte: Der Radfahrer ist zum Glück nicht verletzt worden. Nur das Fahrrad ist kaputt.", options: ["Ja, schwer.", "Ja, leicht.", "Nein, er ist nicht verletzt worden.", "Das weiß man nicht."], correctIndex: 2, explanation: "Herr Nolte sagt: „Der Radfahrer ist zum Glück nicht verletzt worden.“" },
+      { id: 5, category: "Hörverstehen", prompt: "Was ist mit dem Fahrrad passiert?", audioText: "Herr Nolte: Nur das Fahrrad ist kaputt.", transcript: "Herr Nolte: Nur das Fahrrad ist zum Glück nicht verletzt worden. Nur das Fahrrad ist kaputt.", options: ["Es ist gestohlen worden.", "Es ist kaputt.", "Es ist verkauft worden.", "Es ist repariert worden."], correctIndex: 1, explanation: "Herr Nolte sagt: „Nur das Fahrrad ist kaputt.“" },
+      { id: 6, category: "Hörverstehen", prompt: "Wer diskutiert in der Mensa über Fahrgemeinschaften?", audioText: "Fabian, Svenja und Marius diskutieren über Fahrgemeinschaften.", transcript: "Fabian, Svenja und Marius diskutieren über Fahrgemeinschaften.", options: ["Fabian und Herr Nolte", "Svenja und Frau Müller", "Fabian, Svenja und Marius", "Nur Fabian"], correctIndex: 2, explanation: "Laut Unterrichtsplan diskutieren Fabian, Svenja und Marius." },
+      { id: 7, category: "Hörverstehen", prompt: "Was ist Marius' Meinung zu Fahrgemeinschaften?", audioText: "Marius: Ich finde Fahrgemeinschaften super. Man spart Geld und schont die Umwelt.", transcript: "Marius: Ich finde Fahrgemeinschaften super. Man spart Geld und schont die Umwelt.", options: ["Er findet sie schlecht.", "Er findet sie super (spart Geld, schont Umwelt).", "Er hat keine Meinung.", "Er findet sie zu teuer."], correctIndex: 1, explanation: "Marius ist positiv eingestellt (spart Geld, schont Umwelt)." },
+      { id: 8, category: "Hörverstehen", prompt: "Was ist Svenjas Meinung zu Fahrgemeinschaften?", audioText: "Svenja: Ich weiß nicht. Es ist praktisch, aber man ist nicht flexibel. Man muss sich nach anderen richten.", transcript: "Svenja: Ich weiß nicht. Es ist praktisch, aber man ist nicht flexibel. Man muss sich nach anderen richten.", options: ["Sie findet sie super.", "Sie findet sie schlecht.", "Sie sieht Vor- und Nachteile (nicht flexibel).", "Sie hat keine Ahnung."], correctIndex: 2, explanation: "Svenja sieht Vor- und Nachteile (praktisch, aber unflexibel)." },
+      { id: 9, category: "Hörverstehen", prompt: "Was ist Fabians Meinung zu Fahrgemeinschaften?", audioText: "Fabian: Für mich ist das nichts. Ich brauche mein Auto für die Arbeit. Ich muss flexibel sein.", transcript: "Fabian: Für mich ist das nichts. Ich brauche mein Auto für die Arbeit. Ich muss flexibel sein.", options: ["Er findet sie gut.", "Er findet sie nichts für sich (braucht Flexibilität).", "Er hat keine Meinung.", "Er würde gerne mitfahren."], correctIndex: 1, explanation: "Fabian lehnt ab, weil er flexibel sein muss." },
+      { id: 10, category: "Hörverstehen", prompt: "Was bedeutet ein grüner Pfeil bei roter Ampel?", audioText: "Fahrlehrer: Bei Rot mit grünem Pfeil dürfen Sie rechts abbiegen, wenn die Straße frei ist.", transcript: "Fahrlehrer: Bei Rot mit grünem Pfeil dürfen Sie rechts abbiegen, wenn die Straße frei ist.", options: ["Man muss warten.", "Man darf rechts abbiegen (wenn frei).", "Man darf links abbiegen.", "Man darf geradeaus fahren."], correctIndex: 1, explanation: "Der grüne Pfeil erlaubt das Rechtsabbiegen bei freier Straße." },
+      { id: 11, category: "Hörverstehen", prompt: "Was ist die Hauptursache für Staus im Ruhrgebiet?", audioText: "Sprecher: Im Ruhrgebiet gibt es oft Staus wegen der vielen Pendler und Baustellen.", transcript: "Sprecher: Im Ruhrgebiet gibt es oft Staus wegen der vielen Pendler und Baustellen.", options: ["Zu viele Fahrräder", "Viele Pendler und Baustellen", "Schlechtes Wetter", "Zu wenige Autos"], correctIndex: 1, explanation: "Viele Pendler und Baustellen sind die Hauptursachen." },
+      { id: 12, category: "Hörverstehen", prompt: "Wie viele Einwohner hat das Ruhrgebiet?", audioText: "Sprecher: Das Ruhrgebiet ist eine der größten Ballungsregionen Deutschlands mit über 5 Millionen Einwohnern.", transcript: "Sprecher: Das Ruhrgebiet ist eine der größten Ballungsregionen Deutschlands mit über 5 Millionen Einwohnern.", options: ["Über 1 Million", "Über 5 Millionen", "Über 10 Millionen", "Über 500.000"], correctIndex: 1, explanation: "Es hat über 5 Millionen Einwohner." },
+      { id: 13, category: "Hörverstehen", prompt: "Wohin ist Svenja im Ruhrgebiet gefahren?", audioText: "Svenja: Ich war im Landschaftspark Duisburg-Nord. Das ist ein alter Hochofen.", transcript: "Svenja: Ich war im Landschaftspark Duisburg-Nord. Das ist ein alter Hochofen.", options: ["Zum Gasometer", "Zum Landschaftspark Duisburg-Nord (Hochofen)", "Zum Kölner Dom", "Zum Rhein"], correctIndex: 1, explanation: "Svenja war im Landschaftspark Duisburg-Nord (Hochofen)." },
+      { id: 14, category: "Hörverstehen", prompt: "Was ist ein „Gasometer“?", audioText: "Svenja: Ein Gasometer ist ein großer Gastank. Heute ist dort eine Ausstellung.", transcript: "Svenja: Ein Gasometer ist ein großer Gastank. Heute ist dort eine Ausstellung.", options: ["Ein Fahrrad", "Ein großer Gastank (heute Ausstellung)", "Ein Auto", "Ein Zug"], correctIndex: 1, explanation: "Ein Gasometer ist ein großer Gastank, oft umgenutzt als Ausstellungsort." },
+      { id: 15, category: "Hörverstehen", prompt: "Was ist ein „Hochseilparcours“?", audioText: "Svenja: Im Hochseilparcours kann man in der Höhe klettern.", transcript: "Svenja: Im Hochseilparcours kann man in der Höhe klettern.", options: ["Ein Kletterparcours in der Höhe", "Ein Fußballplatz", "Ein Schwimmbad", "Ein Kino"], correctIndex: 0, explanation: "Ein Hochseilparcours ist ein Kletterparcours in der Höhe." },
+
+      // --- LESEVERSTEHEN (15 Fragen) ---
+      { id: 16, category: "Leseverstehen", prompt: "Artikel „Ist Autofahren out?“. Warum besitzen junge Leute in Deutschland weniger Autos?", options: ["Weil sie kein Interesse haben", "Wegen hoher Kosten, gutem Nahverkehr und Carsharing", "Weil sie keine Führerscheine machen", "Weil Autos verboten sind"], correctIndex: 1, explanation: "Die Gründe sind Kosten, Nahverkehr, Carsharing und andere Prioritäten." },
+      { id: 17, category: "Leseverstehen", prompt: "Was ist „Carsharing“?", options: ["Ein Auto kaufen", "Ein Auto teilen / ausleihen", "Ein Auto reparieren", "Ein Auto verkaufen"], correctIndex: 1, explanation: "Carsharing ist das Teilen von Autos (Ausleihe an Stationen)." },
+      { id: 18, category: "Leseverstehen", prompt: "Was ist ein „Statussymbol“?", options: ["Ein Zeichen für gesellschaftliche Position", "Ein Verkehrsschild", "Ein Autoreifen", "Ein Führerschein"], correctIndex: 0, explanation: "Ein Statussymbol zeigt den sozialen Status (z.B. teures Auto)." },
+      { id: 19, category: "Leseverstehen", prompt: "Was ist das Ruhrgebiet?", options: ["Ein Ballungsraum mit über 5 Mio. Einwohnern", "Ein kleiner Ort", "Eine Stadt in Bayern", "Ein See"], correctIndex: 0, explanation: "Das Ruhrgebiet ist eine der größten Ballungsregionen Deutschlands." },
+      { id: 20, category: "Leseverstehen", prompt: "Was war die Hauptursache für Staus laut Zeitungsmeldungen?", options: ["Schlechtes Wetter", "Baustellen und Unfälle", "Zu viele Fußgänger", "Feiertage"], correctIndex: 1, explanation: "Baustellen und Unfälle sind die Hauptursachen." },
+      { id: 21, category: "Leseverstehen", prompt: "Was ist das Ziel des Pendlerportals?", options: ["Fahrgemeinschaften zu bilden", "Autos zu verkaufen", "Neue Straßen zu bauen", "Fahrräder zu verleihen"], correctIndex: 0, explanation: "Das Pendlerportal wirbt für Fahrgemeinschaften." },
+      { id: 22, category: "Leseverstehen", prompt: "Was spart man durch Fahrgemeinschaften?", options: ["Zeit und Geld", "Nur Zeit", "Nur Geld", "Nichts"], correctIndex: 0, explanation: "Fahrgemeinschaften sparen Geld und sind gut für die Umwelt." },
+      { id: 23, category: "Leseverstehen", prompt: "Was ist ein „Hochofen“?", options: ["Ein Ofen zur Metallgewinnung", "Ein Backofen", "Eine Heizung", "Ein Kamin"], correctIndex: 0, explanation: "Ein Hochofen wird zur Gewinnung von Metall (z.B. Eisen) genutzt." },
+      { id: 24, category: "Leseverstehen", prompt: "Was ist ein „Blogeintrag“?", options: ["Ein Tagebucheintrag im Internet", "Ein Brief", "Ein Zeitungsartikel", "Ein Buch"], correctIndex: 0, explanation: "Ein Blogeintrag ist ein Beitrag in einem Online-Tagebuch (Blog)." },
+      { id: 25, category: "Leseverstehen", prompt: "Wo verwendet man das Passiv Präteritum?", options: ["In schriftlichen Texten (Zeitungsartikel)", "In mündlichen Erzählungen", "In Gedichten", "In Briefen"], correctIndex: 0, explanation: "Das Passiv Präteritum ist typisch für schriftliche Texte." },
+      { id: 26, category: "Leseverstehen", prompt: "Wo verwendet man das Passiv Perfekt?", options: ["In mündlichen Erzählungen", "In schriftlichen Texten", "In der Werbung", "In der Zeitung"], correctIndex: 0, explanation: "Das Passiv Perfekt hört man eher in mündlichen Erzählungen." },
+      { id: 27, category: "Leseverstehen", prompt: "Was ist die theoretische Führerscheinprüfung?", options: ["Eine Multiple-Choice-Prüfung", "Eine praktische Fahrt", "Ein Sehtest", "Ein Erste-Hilfe-Kurs"], correctIndex: 0, explanation: "Die Theorieprüfung besteht aus Multiple-Choice-Fragen." },
+      { id: 28, category: "Leseverstehen", prompt: "Was ist die praktische Führerscheinprüfung?", options: ["Eine Fahrt mit einem Prüfer", "Ein schriftlicher Test", "Ein Sehtest", "Ein Interview"], correctIndex: 0, explanation: "In der praktischen Prüfung fährt man mit einem Prüfer." },
+      { id: 29, category: "Leseverstehen", prompt: "Was ist „Vorfahrt“?", options: ["Das Recht, zuerst zu fahren", "Ein Parkplatz", "Ein Stau", "Eine Ampel"], correctIndex: 0, explanation: "Vorfahrt bedeutet, dass man zuerst fahren darf." },
+      { id: 30, category: "Leseverstehen", prompt: "Was ist ein „Kreisverkehr“?", options: ["Eine runde Kreuzung", "Ein Parkhaus", "Eine Autobahn", "Ein Tunnel"], correctIndex: 0, explanation: "Im Kreisverkehr fährt man im Kreis." },
+
+      // --- GRAMMATIK (20 Fragen) ---
+      { id: 31, category: "Grammatik", prompt: "Passiv mit Modalverben: „Das Auto muss ___ werden.“", options: ["repariert", "reparieren", "reparierte", "reparierend"], correctIndex: 0, explanation: "Passiv mit Modalverb: Modalverb + Partizip II + werden. „repariert werden“." },
+      { id: 32, category: "Grammatik", prompt: "Passiv mit Modalverben: „Die Prüfung kann ___ werden.“", options: ["abgelegt", "ablegen", "ablegte", "ablegend"], correctIndex: 0, explanation: "„ablegen“ -> Partizip II: abgelegt." },
+      { id: 33, category: "Grammatik", prompt: "Passiv mit Modalverben: „Hier darf nicht ___ werden.“", options: ["geparkt", "parken", "parkte", "parkend"], correctIndex: 0, explanation: "„parken“ -> Partizip II: geparkt." },
+      { id: 34, category: "Grammatik", prompt: "Passiv Perfekt: „Der Radfahrer ist nicht verletzt ___ .“", options: ["worden", "geworden", "werden", "wurde"], correctIndex: 0, explanation: "Im Passiv Perfekt heißt das Partizip von „werden“ „worden“ (nicht geworden)." },
+      { id: 35, category: "Grammatik", prompt: "Passiv Perfekt: „Das Auto ist ___ worden.“", options: ["repariert", "reparieren", "reparierte", "reparierend"], correctIndex: 0, explanation: "Passiv Perfekt: sein + Partizip II + worden. „repariert worden“." },
+      { id: 36, category: "Grammatik", prompt: "Passiv Perfekt: „Die Reifen sind ___ worden.“", options: ["gewechselt", "wechseln", "wechselte", "wechselnd"], correctIndex: 0, explanation: "„wechseln“ -> Partizip II: gewechselt." },
+      { id: 37, category: "Grammatik", prompt: "Zustandspassiv: „Die Hüttenwerke sind stillgelegt.“ Was ist das?", options: ["Ein Zustand", "Ein Vorgang", "Eine Zukunft", "Eine Vergangenheit"], correctIndex: 0, explanation: "Zustandspassiv (sein + Partizip II) beschreibt einen Zustand." },
+      { id: 38, category: "Grammatik", prompt: "Zustandspassiv: „Das Fenster ist geöffnet.“ Was ist das?", options: ["Ein Zustand", "Ein Vorgang", "Eine Zukunft", "Eine Vergangenheit"], correctIndex: 0, explanation: "„ist geöffnet“ beschreibt den Zustand (offen)." },
+      { id: 39, category: "Grammatik", prompt: "Vorgangspassiv: „Das Fenster wird geöffnet.“ Was ist das?", options: ["Ein Vorgang", "Ein Zustand", "Eine Zukunft", "Eine Vergangenheit"], correctIndex: 0, explanation: "„wird geöffnet“ beschreibt den Vorgang des Öffnens." },
+      { id: 40, category: "Grammatik", prompt: "Passiv Präteritum: „Das Auto wurde ___ .“", options: ["repariert", "reparieren", "reparierte", "reparierend"], correctIndex: 0, explanation: "Passiv Präteritum: wurde + Partizip II." },
+      { id: 41, category: "Grammatik", prompt: "Passiv Präsens: „Das Auto wird ___ .“", options: ["repariert", "reparieren", "reparierte", "reparierend"], correctIndex: 0, explanation: "Passiv Präsens: wird + Partizip II." },
+      { id: 42, category: "Grammatik", prompt: "Passiv mit Modalverben: Wo steht das Modalverb?", options: ["Position 1", "Position 2", "Position 3", "Am Satzende"], correctIndex: 1, explanation: "Das Modalverb steht auf Position 2." },
+      { id: 43, category: "Grammatik", prompt: "Passiv Perfekt: Wie wird es gebildet?", options: ["sein + Partizip II + worden", "haben + Partizip II + geworden", "werden + Partizip II", "sein + Partizip II"], correctIndex: 0, explanation: "Passiv Perfekt: sein + Partizip II + worden." },
+      { id: 44, category: "Grammatik", prompt: "Zustandspassiv: Wie wird es gebildet?", options: ["sein + Partizip II", "werden + Partizip II", "haben + Partizip II", "sein + Infinitiv"], correctIndex: 0, explanation: "Zustandspassiv: sein + Partizip II." },
+      { id: 45, category: "Grammatik", prompt: "Welcher Satz ist korrekt (Passiv mit Modalverb)?", options: ["Das Auto muss repariert werden.", "Das Auto muss werden repariert.", "Das Auto repariert muss werden.", "Das Auto muss reparieren werden."], correctIndex: 0, explanation: "Modalverb (muss) + Partizip II (repariert) + werden." },
+      { id: 46, category: "Grammatik", prompt: "Welcher Satz ist korrekt (Zustandspassiv)?", options: ["Die Tür ist geschlossen.", "Die Tür wird geschlossen.", "Die Tür ist schließen.", "Die Tür hat geschlossen."], correctIndex: 0, explanation: "Zustandspassiv: ist + geschlossen." },
+      { id: 47, category: "Grammatik", prompt: "„worden“ oder „geworden“? Im Passiv Perfekt heißt es:", options: ["worden", "geworden", "wurde", "werden"], correctIndex: 0, explanation: "Im Passiv Perfekt wird „worden“ verwendet (nicht geworden)." },
+      { id: 48, category: "Grammatik", prompt: "Aktiv oder Passiv? „Der Radfahrer wurde angefahren.“", options: ["Passiv", "Aktiv", "Zustandspassiv", "Perfekt"], correctIndex: 0, explanation: "„wurde angefahren“ ist Passiv Präteritum." },
+      { id: 49, category: "Grammatik", prompt: "Passiv mit Modalverben: „Mopeds durften ohne Führerschein gefahren werden.“ Wo steht „gefahren werden“?", options: ["Am Satzende", "Position 2", "Position 1", "Position 3"], correctIndex: 0, explanation: "Der Infinitiv (gefahren werden) steht am Satzende." },
+      { id: 50, category: "Grammatik", prompt: "Zustandspassiv: „Der Laden ist geschlossen.“ Was bedeutet das?", options: ["Der Laden ist zu (Zustand).", "Der Laden wird gerade geschlossen (Vorgang).", "Der Laden war geschlossen.", "Der Laden öffnet."], correctIndex: 0, explanation: "Zustandspassiv beschreibt den aktuellen Zustand (geschlossen)." },
+
+      // --- WORTSCHATZ (10 Fragen) ---
+      { id: 51, category: "Wortschatz", prompt: "Was ist ein „Führerschein“?", options: ["Ein Dokument zum Führen von Fahrzeugen", "Ein Auto", "Ein Fahrrad", "Ein Parkplatz"], correctIndex: 0, explanation: "Der Führerschein ist die Erlaubnis, ein Fahrzeug zu führen." },
+      { id: 52, category: "Wortschatz", prompt: "Was ist eine „Fahrgemeinschaft“?", options: ["Mehrere Personen teilen sich ein Auto", "Ein Autorennen", "Ein Fahrradverein", "Ein Parkhaus"], correctIndex: 0, explanation: "Bei einer Fahrgemeinschaft fahren mehrere Personen zusammen." },
+      { id: 53, category: "Wortschatz", prompt: "Was ist „Carsharing“?", options: ["Autos an Stationen ausleihen", "Autos kaufen", "Autos reparieren", "Autos verkaufen"], correctIndex: 0, explanation: "Carsharing ist die gemeinschaftliche Nutzung von Autos." },
+      { id: 54, category: "Wortschatz", prompt: "Was ist ein „Statussymbol“?", options: ["Ein Zeichen für gesellschaftliche Position", "Ein Verkehrsschild", "Ein Autoreifen", "Ein Führerschein"], correctIndex: 0, explanation: "Ein Statussymbol zeigt den sozialen Status (z.B. teures Auto)." },
+      { id: 55, category: "Wortschatz", prompt: "Was ist ein „Ballungsraum“?", options: ["Ein Gebiet mit hoher Bevölkerungsdichte", "Ein Park", "Ein Dorf", "Eine Autobahn"], correctIndex: 0, explanation: "Ein Ballungsraum ist ein dicht besiedeltes Gebiet." },
+      { id: 56, category: "Wortschatz", prompt: "Was ist ein „Pendler“?", options: ["Eine Person, die täglich zur Arbeit fährt", "Ein Fußgänger", "Ein Radfahrer", "Ein Busfahrer"], correctIndex: 0, explanation: "Ein Pendler fährt regelmäßig zwischen Wohnort und Arbeitsort." },
+      { id: 57, category: "Wortschatz", prompt: "Was ist ein „Stau“?", options: ["Ein Verkehrsstau", "Ein Parkplatz", "Eine Ampel", "Ein Tunnel"], correctIndex: 0, explanation: "Ein Stau ist ein stockender Verkehr." },
+      { id: 58, category: "Wortschatz", prompt: "Was ist ein „Gasometer“?", options: ["Ein großer Gastank", "Ein Auto", "Ein Zug", "Ein Fahrrad"], correctIndex: 0, explanation: "Ein Gasometer ist ein großer Behälter für Gas." },
+      { id: 59, category: "Wortschatz", prompt: "Was ist ein „Hochofen“?", options: ["Ein Ofen zur Metallgewinnung", "Ein Backofen", "Eine Heizung", "Ein Kamin"], correctIndex: 0, explanation: "Ein Hochofen wird zur Metallgewinnung genutzt." },
+      { id: 60, category: "Wortschatz", prompt: "Was ist ein „Kreisverkehr“?", options: ["Eine runde Kreuzung", "Ein Parkhaus", "Eine Autobahn", "Ein Tunnel"], correctIndex: 0, explanation: "Im Kreisverkehr fährt man im Kreis." },
+
+      // --- LÜCKENTEXT (5 Fragen) ---
+      { id: 61, category: "Lückentext", prompt: "Ergänzen Sie das Passiv mit Modalverb: „Das Auto muss ___ werden.“", options: ["repariert", "reparieren", "reparierte", "reparierend"], correctIndex: 0, explanation: "Partizip II: repariert." },
+      { id: 62, category: "Lückentext", prompt: "Ergänzen Sie das Passiv Perfekt: „Die Prüfung ist ___ worden.“", options: ["bestanden", "bestehen", "bestand", "bestehend"], correctIndex: 0, explanation: "Partizip II: bestanden." },
+      { id: 63, category: "Lückentext", prompt: "Ergänzen Sie das Zustandspassiv: „Die Tür ist ___ .“", options: ["geschlossen", "schließen", "schloss", "schließend"], correctIndex: 0, explanation: "Partizip II: geschlossen." },
+      { id: 64, category: "Lückentext", prompt: "Ergänzen Sie das Passiv mit Modalverb: „Hier darf nicht ___ werden.“", options: ["geparkt", "parken", "parkte", "parkend"], correctIndex: 0, explanation: "Partizip II: geparkt." },
+      { id: 65, category: "Lückentext", prompt: "Ergänzen Sie das Passiv Perfekt: „Die Reifen sind ___ worden.“", options: ["gewechselt", "wechseln", "wechselte", "wechselnd"], correctIndex: 0, explanation: "Partizip II: gewechselt." }
+    ];
+
+    let activeCategory = "Alle Rubriken";
+    let filteredQuestions = [...QUESTIONS];
+    let currentIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    const categoryTabsEl = document.getElementById("category-tabs");
+    const qNumEl = document.getElementById("q-num");
+    const qCatEl = document.getElementById("q-cat");
+    const qTextEl = document.getElementById("q-text");
+    const optionsContainer = document.getElementById("options-container");
+    const feedbackContainer = document.getElementById("feedback-container");
+    const nextBtn = document.getElementById("next-btn");
+    const audioContainer = document.getElementById("audio-container");
+    const scoreValEl = document.getElementById("score-val");
+    const maxScoreValEl = document.getElementById("max-score-val");
+    const questionView = document.getElementById("question-view");
+    const resultView = document.getElementById("result-view");
+    const finalScoreEl = document.getElementById("final-score");
+    const finalMaxEl = document.getElementById("final-max");
+
+    function renderCategories() {
+      categoryTabsEl.innerHTML = "";
+      CATEGORIES.forEach(cat => {
+        const count = cat === "Alle Rubriken" ? QUESTIONS.length : QUESTIONS.filter(q => q.category === cat).length;
+        const btn = document.createElement("button");
+        btn.className = "cat-btn " + (activeCategory === cat ? "active" : "");
+        btn.textContent = `${cat} (${count})`;
+        btn.onclick = () => {
+          activeCategory = cat;
+          filterQuestions();
+          renderCategories();
+        };
+        categoryTabsEl.appendChild(btn);
+      });
+    }
+
+    function filterQuestions() {
+      if (activeCategory === "Alle Rubriken") {
+        filteredQuestions = [...QUESTIONS];
+      } else {
+        filteredQuestions = QUESTIONS.filter(q => q.category === activeCategory);
+      }
+      currentIndex = 0;
+      score = 0;
+      scoreValEl.textContent = "0";
+      maxScoreValEl.textContent = filteredQuestions.length;
+      renderQuestion();
+    }
+
+    function stopSpeech() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    }
+
+    function playAudio(text) {
+      if (!("speechSynthesis" in window)) return;
+      stopSpeech();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "de-DE";
+      utterance.rate = 0.9;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function renderQuestion() {
+      if (currentIndex >= filteredQuestions.length) {
+        showResult();
+        return;
+      }
+
+      answered = false;
+      const q = filteredQuestions[currentIndex];
+
+      qNumEl.textContent = `Frage ${currentIndex + 1} / ${filteredQuestions.length}`;
+      qCatEl.textContent = q.category;
+      qTextEl.textContent = q.prompt;
+
+      audioContainer.innerHTML = "";
+      if (q.audioText && q.transcript) {
+        const audioBox = document.createElement("div");
+        audioBox.className = "audio-box";
+        
+        const ctrl = document.createElement("div");
+        ctrl.className = "audio-controls";
+        
+        const listenBtn = document.createElement("button");
+        listenBtn.className = "audio-btn primary";
+        listenBtn.textContent = "Hören";
+        listenBtn.onclick = () => playAudio(q.audioText);
+        
+        const transBtn = document.createElement("button");
+        transBtn.className = "audio-btn";
+        transBtn.textContent = "Transkript anzeigen";
+        
+        const transDiv = document.createElement("div");
+        transDiv.className = "transcript";
+        transDiv.textContent = q.transcript;
+        
+        transBtn.onclick = () => {
+          if (transDiv.style.display === "none" || transDiv.style.display === "") {
+            transDiv.style.display = "block";
+            transBtn.textContent = "Transkript ausblenden";
+          } else {
+            transDiv.style.display = "none";
+            transBtn.textContent = "Transkript anzeigen";
+          }
+        };
+
+        ctrl.appendChild(listenBtn);
+        ctrl.appendChild(transBtn);
+        audioBox.appendChild(ctrl);
+        audioBox.appendChild(transDiv);
+        audioContainer.appendChild(audioBox);
+      }
+
+      optionsContainer.innerHTML = "";
+      const letters = ["A", "B", "C", "D"];
+      
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.innerHTML = `<span class="opt-letter">${letters[i]}</span><span>${opt}</span>`;
+        btn.onclick = () => checkAnswer(i);
+        optionsContainer.appendChild(btn);
+      });
+
+      feedbackContainer.innerHTML = "";
+      nextBtn.style.display = "none";
+      questionView.style.display = "block";
+      resultView.style.display = "none";
+    }
+
+    function checkAnswer(selectedIndex) {
+      if (answered) return;
+      answered = true;
+      
+      const q = filteredQuestions[currentIndex];
+      const allBtns = optionsContainer.querySelectorAll(".opt-btn");
+      const letters = ["A", "B", "C", "D"];
+      
+      allBtns.forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === q.correctIndex) {
+          btn.classList.add("correct");
+        } else if (i === selectedIndex && selectedIndex !== q.correctIndex) {
+          btn.classList.add("wrong");
+        } else {
+          btn.classList.add("disabled");
+        }
+      });
+
+      const isCorrect = selectedIndex === q.correctIndex;
+      if (isCorrect) {
+        score++;
+        scoreValEl.textContent = score;
+      }
+
+      const fb = document.createElement("div");
+      fb.className = "feedback " + (isCorrect ? "ok" : "err");
+      fb.innerHTML = `
+        <div class="head">${isCorrect ? "Richtig gelöst! (+1 Punkt)" : `Nicht ganz – richtig ist ${letters[q.correctIndex]}: „${q.options[q.correctIndex]}“.`}</div>
+        <div class="desc">${q.explanation}</div>
+      `;
+      feedbackContainer.appendChild(fb);
+
+      nextBtn.style.display = "inline-block";
+    }
+
+    function nextQuestion() {
+      stopSpeech();
+      currentIndex++;
+      if (currentIndex < filteredQuestions.length) {
+        renderQuestion();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        showResult();
+      }
+    }
+
+    function showResult() {
+      questionView.style.display = "none";
+      resultView.style.display = "block";
+      finalScoreEl.textContent = score;
+      finalMaxEl.textContent = filteredQuestions.length;
+    }
+
+    function restartQuiz() {
+      stopSpeech();
+      currentIndex = 0;
+      score = 0;
+      scoreValEl.textContent = "0";
+      maxScoreValEl.textContent = filteredQuestions.length;
+      questionView.style.display = "block";
+      resultView.style.display = "none";
+      renderQuestion();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    nextBtn.onclick = nextQuestion;
+    document.getElementById("reset-btn").onclick = restartQuiz;
+
+    // Initial starten
+    renderCategories();
+    renderQuestion();
+  </script>
+</body>
+</html>
